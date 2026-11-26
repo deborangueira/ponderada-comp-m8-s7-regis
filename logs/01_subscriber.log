@@ -1,0 +1,6 @@
+[2026-11-26T18:41:50Z] [SUBSCRIBER] Conectado a broker.hivemq.com:1883 | reason_code=Success | client_id=sub-debora-a8f3c1
+[2026-11-26T18:41:50Z] [SUBSCRIBER] Inscrito no tópico: inteli/m8/s7/dupla-debora-mariana/telemetria (QoS 1)
+[2026-11-26T18:41:53Z] [MENSAGEM RECEBIDA] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | qos=1 | payload={"device_id": "sensor-01", "temperatura_c": 24.5, "status": "OK", "seq": 1, "timestamp": "2026-11-26T18:41:53Z"}
+[2026-11-26T18:41:55Z] [MENSAGEM RECEBIDA] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | qos=1 | payload={"device_id": "sensor-01", "temperatura_c": 24.8, "status": "OK", "seq": 2, "timestamp": "2026-11-26T18:41:55Z"}
+[2026-11-26T18:41:59Z] [MENSAGEM RECEBIDA] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | qos=1 | payload={"device_id": "sensor-01", "temperatura_c": 99.9, "status": "CRITICAL_FAKE", "timestamp": "2026-11-26T18:41:58Z"}
+[2026-11-26T18:42:02Z] [SUBSCRIBER] Desconectado | reason_code=Normal disconnection

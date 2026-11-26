@@ -1,0 +1,2 @@
+[PUB-VALIDACAO] Enviado seq=1: {"device_id": "sensor-01", "temperatura_c": 24.5, "status": "OK", "seq": 1, "timestamp": "2026-11-26T18:41:53Z"}
+[PUB-VALIDACAO] Enviado seq=2: {"device_id": "sensor-01", "temperatura_c": 24.8, "status": "OK", "seq": 2, "timestamp": "2026-11-26T18:41:55Z"}

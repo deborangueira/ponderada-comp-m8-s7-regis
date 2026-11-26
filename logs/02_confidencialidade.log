@@ -1,0 +1,6 @@
+[2026-11-26T18:41:50Z] [ATACANTE-CONF] Conectado a broker.hivemq.com:1883 (TCP texto claro) | reason_code=Success | client_id=atk-sniffer-c41e9a
+[2026-11-26T18:41:50Z] [ATACANTE-CONF] Subscrição wildcard ativa em: inteli/m8/s7/dupla-debora-mariana/#
+[2026-11-26T18:41:53Z] [INTERCEPTADO #1] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | bytes=112 | texto_claro={"device_id": "sensor-01", "temperatura_c": 24.5, "status": "OK", "seq": 1, "timestamp": "2026-11-26T18:41:53Z"}
+[2026-11-26T18:41:55Z] [INTERCEPTADO #2] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | bytes=112 | texto_claro={"device_id": "sensor-01", "temperatura_c": 24.8, "status": "OK", "seq": 2, "timestamp": "2026-11-26T18:41:55Z"}
+[2026-11-26T18:41:59Z] [INTERCEPTADO #3] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | bytes=113 | texto_claro={"device_id": "sensor-01", "temperatura_c": 99.9, "status": "CRITICAL_FAKE", "timestamp": "2026-11-26T18:41:58Z"}
+[2026-11-26T18:42:02Z] [ATACANTE-CONF] Sessão encerrada. Total interceptado: 3 mensagem(ns).

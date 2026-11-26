@@ -7,8 +7,8 @@
 
 | Integrante | GitHub | E-mail | Papel Principal nos Testes |
 | :--- | :--- | :--- | :--- |
-| **Débora Nogueira** | [deborangueira](https://github.com/deborangueira) | `debora.nogueira@sou.inteli.edu.br` | Subscriber (Assinante) / Atacante em `[definir]` |
-| **Mariana Pereira de Souza** | [Mariana-Pereira-de-Souza](https://github.com/Mariana-Pereira-de-Souza) | `mariana.pereira@sou.inteli.edu.br` | Publisher (Publicador) / Atacante em `[definir]` |
+| **Débora Nogueira** | [deborangueira](https://github.com/deborangueira) | `debora.nogueira@sou.inteli.edu.br` | Subscriber (Assinante) / Atacante em Confidencialidade e Integridade |
+| **Mariana Pereira de Souza** | [Mariana-Pereira-de-Souza](https://github.com/Mariana-Pereira-de-Souza) | `mariana.pereira@sou.inteli.edu.br` | Publisher (Publicador) / Atacante em Disponibilidade |
 
 ---
 
@@ -29,7 +29,7 @@
 
 ## 1. Objetivo e Visão Geral
 
-[Resumir em 1 parágrafo o objetivo do experimento: configurar uma comunicação Publish/Subscribe via MQTT em um broker público sem camadas adicionais de segurança, validar o funcionamento normal entre a dupla e simular ataques reais aos três pilares da segurança da informação — Confidencialidade, Integridade e Disponibilidade — documentando evidências e contramedidas.]
+Este relatório documenta a configuração, validação e análise de segurança de uma comunicação *Publish/Subscribe* baseada no protocolo **MQTT (Message Queuing Telemetry Transport)** utilizando o broker público `broker.hivemq.com` sem camadas adicionais de segurança (TCP em texto claro na porta `1883`, sem autenticação de clientes e sem listas de controle de acesso — ACLs). A partir do cenário legítimo (*baseline*) estabelecido entre a dupla, foram executadas simulações controladas de ataques direcionados aos três pilares da **Tríade CIA** — **Confidencialidade**, **Integridade** e **Disponibilidade** — com registro reproduzível de scripts, logs reais, evidências visuais e contramedidas recomendadas.
 
 ---
 
@@ -39,62 +39,88 @@
 
 | Parâmetro | Valor Utilizado | Observações |
 | :--- | :--- | :--- |
-| **Broker Público** | `[ex.: broker.hivemq.com ou test.mosquitto.org]` | Escolhido a partir da [lista de brokers públicos](https://mntolia.com/10-free-public-private-mqtt-brokers-for-testing-prototyping/) |
-| **Porta / Protocolo** | `[ex.: 1883 (TCP) e/ou 8000/8080 (WebSockets sem TLS)]` | Sem criptografia de transporte (texto claro) |
-| **Cliente MQTT — Integrante A** | `[ex.: HiveMQ Websocket Client / MQTTX / MQTTool / MQTT Dash / Python paho-mqtt]` | Sistema operacional / navegador |
-| **Cliente MQTT — Integrante B** | `[ex.: HiveMQ Websocket Client / MQTTX / MQTTool / MQTT Dash / Python paho-mqtt]` | Sistema operacional / navegador |
-| **Cliente MQTT — Atacante (3ª sessão)** | `[ex.: aba anônima HiveMQ / script Python paho-mqtt]` | Simulação do agente malicioso |
-| **Tópico Único** | `[ex.: inteli/m8/s7/dupla-debora-mariana/telemetria]` | Namespace exclusivo para evitar colisão no broker público |
-| **Client ID — Subscriber (A)** | `[ex.: sub-inteli-a8f3c1]` | Identificador aleatório único |
-| **Client ID — Publisher (B)** | `[ex.: pub-inteli-9b4e2d]` | Identificador aleatório único |
-| **QoS Utilizado** | `[ex.: QoS 0 ou QoS 1]` | Nível de garantia de entrega |
+| **Broker Público** | `broker.hivemq.com` | Selecionado da [lista de brokers públicos](https://mntolia.com/10-free-public-private-mqtt-brokers-for-testing-prototyping/) |
+| **Porta / Protocolo** | `1883` (TCP, MQTT v3.1.1/v5.0 sem TLS) | Tráfego em texto claro; compatível com WebSockets do HiveMQ na mesma instância |
+| **Cliente MQTT — Débora (Subscriber)** | Python `paho-mqtt==2.2.0` (`scripts/01_subscriber_debora.py`) | Executado no macOS em ambiente virtual `.venv` |
+| **Cliente MQTT — Mariana (Publisher)** | `[Preencher — Mariana: ex. HiveMQ Websocket Client / MQTTX / Python paho-mqtt]` | `[Sistema operacional / navegador]` |
+| **Cliente MQTT — Atacantes (Confidencialidade e Integridade)** | Python `paho-mqtt==2.2.0` (`scripts/02_ataque_confidencialidade.py` e `scripts/03_ataque_integridade.py`) | Sessões independentes conectadas diretamente em `broker.hivemq.com:1883` |
+| **Tópico Único** | `inteli/m8/s7/dupla-debora-mariana/telemetria` | Namespace exclusivo da dupla para evitar colisões no broker público |
+| **Client ID — Subscriber (Débora)** | `sub-debora-a8f3c1` | Identificador único aleatório |
+| **Client ID — Publisher (Mariana)** | `[Preencher — Mariana: ex. pub-mariana-9b4e2d]` | Identificador único aleatório |
+| **Client IDs — Atacantes (Débora)** | `atk-sniffer-c41e9a` (Confidencialidade) e `atk-injetor-7f2b5d` (Integridade) | Sessões distintas de terceiros não autorizados |
+| **QoS Utilizado** | `QoS 1` (At least once) | Garantia de entrega no baseline e na injeção |
 
-### 2.2. Passo a Passo da Comunicação Legítima
+### 2.2. Preparação do Ambiente Reproduzível
 
-1. **Conexão do Subscriber (Integrante A):**
-   - [Descrever exatamente como o cliente foi aberto, host/porta informados, Client ID gerado e tópico subscrito.]
-2. **Conexão e Publicação pelo Publisher (Integrante B):**
-   - [Descrever a conexão no mesmo broker com outro Client ID aleatório e o envio das mensagens legítimas.]
-   - **Exemplo de payload legítimo enviado:**
+Para reproduzir todos os scripts da parte da Débora localmente:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+### 2.3. Passo a Passo da Comunicação Legítima
+
+1. **Conexão do Subscriber (Débora Nogueira):**
+   - Iniciou-se o cliente assinante conectado ao broker `broker.hivemq.com` na porta `1883` com o `Client ID` aleatório `sub-debora-a8f3c1`, realizando subscrição no tópico exclusivo `inteli/m8/s7/dupla-debora-mariana/telemetria` com `QoS 1`:
+     ```bash
+     .venv/bin/python scripts/01_subscriber_debora.py --client-id sub-debora-a8f3c1
+     ```
+   - O broker confirmou a conexão (`reason_code=Success`) e ativou a inscrição às `2026-11-26T18:41:50Z`.
+
+2. **Conexão e Publicação pelo Publisher (Mariana Pereira de Souza):**
+   - `[Preencher — Mariana: descrever o cliente MQTT utilizado, o Client ID aleatório escolhido e como as mensagens foram publicadas no tópico inteli/m8/s7/dupla-debora-mariana/telemetria]`
+   - **Formato de payload legítimo validado no broker:**
      ```json
      {
        "device_id": "sensor-01",
        "temperatura_c": 24.5,
        "status": "OK",
-       "timestamp": "2026-XX-XXT00:00:00Z"
+       "seq": 1,
+       "timestamp": "2026-11-26T18:41:53Z"
      }
      ```
-3. **Resultado Observado:**
-   - [Confirmar o recebimento imediato das mensagens pelo Subscriber, com timestamp e payload íntegro.]
 
-### 2.3. Evidências (Baseline)
+3. **Resultado Observado (Validação no Subscriber — Débora):**
+   - As mensagens JSON de telemetria publicadas em `inteli/m8/s7/dupla-debora-mariana/telemetria` foram recebidas em tempo real pelo Subscriber `sub-debora-a8f3c1` com integridade preservada (`24.5 °C` às `18:41:53Z` e `24.8 °C` às `18:41:55Z`).
+   - **Trecho real do log ([logs/01_subscriber.log](./logs/01_subscriber.log)):**
+     ```text
+     [2026-11-26T18:41:50Z] [SUBSCRIBER] Conectado a broker.hivemq.com:1883 | reason_code=Success | client_id=sub-debora-a8f3c1
+     [2026-11-26T18:41:50Z] [SUBSCRIBER] Inscrito no tópico: inteli/m8/s7/dupla-debora-mariana/telemetria (QoS 1)
+     [2026-11-26T18:41:53Z] [MENSAGEM RECEBIDA] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | qos=1 | payload={"device_id": "sensor-01", "temperatura_c": 24.5, "status": "OK", "seq": 1, "timestamp": "2026-11-26T18:41:53Z"}
+     [2026-11-26T18:41:55Z] [MENSAGEM RECEBIDA] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | qos=1 | payload={"device_id": "sensor-01", "temperatura_c": 24.8, "status": "OK", "seq": 2, "timestamp": "2026-11-26T18:41:55Z"}
+     ```
 
-<!-- Salvar os prints na pasta ./evidencias/ e manter os nomes abaixo ou ajustar os caminhos -->
+### 2.4. Evidências (Baseline)
 
-- **Conexão e subscrição (Integrante A):**  
-  `![Conexão Subscriber](./evidencias/01-baseline-subscriber.png)`
-- **Publicação de mensagens legítimas (Integrante B):**  
+- **Conexão e subscrição (Débora Nogueira):**  
+  ![Conexão Subscriber](./evidencias/01-baseline-subscriber.png)
+- **Publicação de mensagens legítimas (Mariana Pereira de Souza):**  
+  <!-- Mariana: salvar o print em ./evidencias/02-baseline-publisher.png e remover as crases abaixo -->
   `![Publicação Legítima](./evidencias/02-baseline-publisher.png)`
 
 ---
 
 ## 3. Experimento: O que ocorre se deixarmos o mesmo Client ID?
 
+> *Seção designada à Mariana Pereira de Souza (teste conjunto com a sessão `sub-debora-a8f3c1`).*
+
 ### 3.1. Procedimento Realizado
 
-1. Com o **Integrante A** já conectado ao broker utilizando o `Client ID` `[ex.: sub-inteli-a8f3c1]` e subscrito no tópico `[tópico]`,
-2. O **Integrante B** (ou uma segunda sessão) conectou-se ao **mesmo broker** utilizando **exatamente o mesmo `Client ID`** (`[ex.: sub-inteli-a8f3c1]`).
+1. Com o cliente da **Débora** conectado ao broker `broker.hivemq.com:1883` utilizando o `Client ID` `sub-debora-a8f3c1` e subscrito no tópico `inteli/m8/s7/dupla-debora-mariana/telemetria`,
+2. A **Mariana** conectou-se ao **mesmo broker** utilizando **exatamente o mesmo `Client ID`** (`sub-debora-a8f3c1`).
 
 ### 3.2. Resultado Observado
 
-- [Descrever o que aconteceu na tela/log do Integrante A e na tela/log do Integrante B — ex.: mensagem de desconexão, perda de conexão ativa, status "Disconnected" no primeiro cliente enquanto o segundo permaneceu conectado.]
+- `[Preencher — Mariana: descrever o que aconteceu na tela/log da Débora e da Mariana — ex.: desconexão imediata do primeiro cliente enquanto o segundo permaneceu ativo.]`
 
 ### 3.3. Explicação Técnica
 
-- [Explicar o comportamento segundo a especificação do protocolo MQTT (v3.1.1 / v5.0): o `Client ID` identifica unicamente uma sessão no broker. Ao receber um pacote `CONNECT` com um `Client ID` já ativo, o broker executa o *Session Takeover* — aceita a nova conexão e encerra imediatamente a sessão anterior. Destacar também a relação direta disso com o ataque de **Disponibilidade (Client ID Hijacking)**.]
+- `[Preencher — Mariana: explicar o comportamento segundo a especificação MQTT v3.1.1 / v5.0 (unicidade do Client ID e mecanismo de Session Takeover), relacionando-o diretamente ao ataque de Disponibilidade (Client ID Hijacking).]`
 
 ### 3.4. Evidência
 
+<!-- Mariana: salvar o print em ./evidencias/03-client-id-duplicado.png e remover as crases abaixo -->
 `![Teste Client ID Duplicado](./evidencias/03-client-id-duplicado.png)`
 
 ---
@@ -103,102 +129,127 @@
 
 ### 4.1. Ataque à Confidencialidade
 
-- **Vetor de Ataque:** `[ex.: Eavesdropping via subscrição com wildcard (# ou +) em broker público sem autenticação/ACL e/ou captura de tráfego em texto claro na porta 1883]`
-- **Responsável pela execução:** `[Nome]`
+- **Vetor de Ataque:** *Eavesdropping* (espionagem passiva) via subscrição com wildcard multinível (`#`) na porta TCP `1883` sem TLS e sem ACLs de leitura no broker.
+- **Responsável pela execução:** Débora Nogueira ([deborangueira](https://github.com/deborangueira))
+- **Script reproduzível:** [`scripts/02_ataque_confidencialidade.py`](./scripts/02_ataque_confidencialidade.py)
 
 #### Passo a Passo Reproduzível
 
-1. [Ex.: Manter o Publisher (Integrante B) enviando payloads legítimos no tópico `inteli/m8/s7/dupla-.../telemetria`.]
-2. [Ex.: Conectar um 3º cliente (Atacante) ao mesmo broker na porta sem TLS (`1883` / WebSocket `8000`) usando um Client ID distinto (`atk-sniffer-...`).]
-3. [Ex.: Subscrever o Atacante no filtro wildcard `inteli/m8/s7/dupla-.../#` (ou nível superior com `+`/`#`).]
-4. [Opcional: se usou Wireshark/tcpdump na porta 1883, descrever o filtro `mqtt` aplicado.]
+1. Mantendo o Subscriber legítimo (`sub-debora-a8f3c1`) inscrito em `inteli/m8/s7/dupla-debora-mariana/telemetria` e com telemetria sendo publicada no tópico, conectou-se um **3º cliente não autorizado (Atacante)** ao mesmo broker `broker.hivemq.com:1883` (TCP em texto claro) utilizando o identificador `atk-sniffer-c41e9a`:
+   ```bash
+   .venv/bin/python scripts/02_ataque_confidencialidade.py --client-id atk-sniffer-c41e9a
+   ```
+2. O cliente atacante enviou um pacote `SUBSCRIBE` utilizando o filtro wildcard `inteli/m8/s7/dupla-debora-mariana/#`, que abrange todos os subtópicos sob o prefixo da dupla sem precisar conhecer o nome exato do subtópico folha (`telemetria`).
+3. Nenhuma credencial ou autorização foi exigida pelo broker, que aceitou a subscrição (`reason_code=Success`) e passou a replicar todas as mensagens publicadas diretamente para o atacante.
 
 #### Resultado Observado
 
-- [Descrever que todas as mensagens trafegadas entre Publisher e Subscriber foram interceptadas em **texto claro** pelo agente atacante, sem que o Publisher ou o Subscriber fossem notificados da presença de um ouvinte não autorizado.]
-- **Trecho de log / payload capturado:**
+- **100% das mensagens trafegadas foram interceptadas em texto claro** pelo cliente `atk-sniffer-c41e9a` (3 mensagens capturadas, com payloads de 112 a 113 bytes legíveis integralmente em JSON), sem que o Publisher ou o Subscriber legítimo recebessem qualquer notificação ou indício da presença do espião.
+- **Log real capturado ([logs/02_confidencialidade.log](./logs/02_confidencialidade.log)):**
   ```text
-  [Colar aqui o log ou payload capturado pelo cliente atacante]
+  [2026-11-26T18:41:50Z] [ATACANTE-CONF] Conectado a broker.hivemq.com:1883 (TCP texto claro) | reason_code=Success | client_id=atk-sniffer-c41e9a
+  [2026-11-26T18:41:50Z] [ATACANTE-CONF] Subscrição wildcard ativa em: inteli/m8/s7/dupla-debora-mariana/#
+  [2026-11-26T18:41:53Z] [INTERCEPTADO #1] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | bytes=112 | texto_claro={"device_id": "sensor-01", "temperatura_c": 24.5, "status": "OK", "seq": 1, "timestamp": "2026-11-26T18:41:53Z"}
+  [2026-11-26T18:41:55Z] [INTERCEPTADO #2] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | bytes=112 | texto_claro={"device_id": "sensor-01", "temperatura_c": 24.8, "status": "OK", "seq": 2, "timestamp": "2026-11-26T18:41:55Z"}
+  [2026-11-26T18:41:59Z] [INTERCEPTADO #3] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | bytes=113 | texto_claro={"device_id": "sensor-01", "temperatura_c": 99.9, "status": "CRITICAL_FAKE", "timestamp": "2026-11-26T18:41:58Z"}
+  [2026-11-26T18:42:02Z] [ATACANTE-CONF] Sessão encerrada. Total interceptado: 3 mensagem(ns).
   ```
 
 #### Evidência
 
-`![Ataque de Confidencialidade](./evidencias/04-ataque-confidencialidade.png)`
+![Ataque de Confidencialidade](./evidencias/04-ataque-confidencialidade.png)
 
 #### Impacto e Contramedidas
 
-- **Impacto:** Exposição integral de dados sensíveis/telemetria a terceiros não autorizados.
+- **Impacto:** Vazamento silencioso e completo de dados de telemetria, identificadores de dispositivos e estados operacionais para qualquer terceiro conectado ao broker (ou observando a rede na porta `1883`).
 - **Contramedidas:**
-  - Habilitar **TLS/SSL (MQTTS na porta 8883 ou WSS)** para cifrar o tráfego em trânsito.
-  - Configurar **autenticação (usuário/senha ou mTLS)** e **ACLs (Access Control Lists)** restringindo quais clientes podem subscrever tópicos específicos e bloqueando wildcards amplos (`#`).
-  - Aplicar **criptografia na camada de payload** (ex.: AES-256-GCM) para proteção fim a fim mesmo contra comprometimento do broker.
+  - Habilitar **TLS/SSL (MQTTS na porta `8883` ou WSS)** para cifrar o tráfego em trânsito e impedir interceptação passiva na rede.
+  - Exigir **autenticação (usuário/senha ou mTLS)** e configurar **ACLs (Access Control Lists)** restringindo rigorosamente quais identidades podem subscrever cada tópico e bloqueando wildcards amplos (`#` / `+`) para clientes não administrativos.
+  - Aplicar **criptografia na camada de payload** (ex.: **AES-256-GCM** ou **AES-CBC + IV único**) para garantir confidencialidade fim a fim mesmo se o broker for comprometido.
 
 ---
 
 ### 4.2. Ataque à Integridade
 
-- **Vetor de Ataque:** `[ex.: Injeção / adulteração de mensagens falsas (spoofing) diretamente no tópico legítimo]`
-- **Responsável pela execução:** `[Nome]`
+- **Vetor de Ataque:** Injeção / adulteração de mensagens (*payload spoofing*) diretamente no tópico legítimo da vítima.
+- **Responsável pela execução:** Débora Nogueira ([deborangueira](https://github.com/deborangueira))
+- **Script reproduzível:** [`scripts/03_ataque_integridade.py`](./scripts/03_ataque_integridade.py)
 
 #### Passo a Passo Reproduzível
 
-1. [Ex.: Com o Subscriber (Integrante A) inscrito no tópico e recebendo leituras normais do Publisher (Integrante B), conectar o cliente Atacante ao mesmo broker.]
-2. [Ex.: Publicar pelo cliente Atacante uma mensagem forjada no **mesmo tópico** (`inteli/m8/s7/dupla-.../telemetria`) contendo valores adulterados ou comandos maliciosos.]
-   - **Payload adulterado injetado:**
-     ```json
-     {
-       "device_id": "sensor-01",
-       "temperatura_c": 99.9,
-       "status": "CRITICAL_FAKE",
-       "timestamp": "2026-XX-XXT00:00:00Z"
-     }
-     ```
-3. [Ex.: Observar a reação do cliente Subscriber (Integrante A).]
+1. Com o Subscriber legítimo (`sub-debora-a8f3c1`) conectado e recebendo leituras normais (`24.5 °C` e `24.8 °C`, status `"OK"`) em `inteli/m8/s7/dupla-debora-mariana/telemetria`, conectou-se um agente atacante distinto (`atk-injetor-7f2b5d`) ao mesmo broker `broker.hivemq.com:1883`:
+   ```bash
+   .venv/bin/python scripts/03_ataque_integridade.py --client-id atk-injetor-7f2b5d
+   ```
+2. O atacante construiu um JSON mimetizando exatamente o esquema e o `device_id` (`"sensor-01"`) do dispositivo legítimo, porém com valores adulterados para simular um falso incidente crítico:
+   ```json
+   {
+     "device_id": "sensor-01",
+     "temperatura_c": 99.9,
+     "status": "CRITICAL_FAKE",
+     "timestamp": "2026-11-26T18:41:58Z"
+   }
+   ```
+3. O payload forjado foi publicado diretamente no tópico `inteli/m8/s7/dupla-debora-mariana/telemetria` com `QoS 1`, sendo aceito e encaminhado imediatamente pelo broker.
 
 #### Resultado Observado
 
-- [Descrever que o Subscriber recebeu e exibiu o payload adulterado indistinguivelmente das mensagens legítimas, pois o broker não verifica quem tem permissão de escrita no tópico e o payload não possui assinatura ou código de autenticação.]
+- O broker aceitou a publicação do cliente não autorizado (`mid=1`) sem qualquer verificação de identidade ou permissão de escrita.
+- O Subscriber legítimo (`sub-debora-a8f3c1`) recebeu e processou o payload falsificado (`temperatura_c=99.9`, `status=CRITICAL_FAKE`) às `2026-11-26T18:41:59Z` **indistinguivelmente das leituras legítimas**, demonstrando que a ausência de ACL de publicação e de autenticação criptográfica do payload compromete totalmente a integridade dos dados.
+- **Log real do atacante ([logs/03_integridade.log](./logs/03_integridade.log)):**
+  ```text
+  [2026-11-26T18:41:58Z] [ATACANTE-INT] Conectado a broker.hivemq.com:1883 | client_id=atk-injetor-7f2b5d
+  [2026-11-26T18:41:59Z] [ATACANTE-INT] Payload adulterado publicado em 'inteli/m8/s7/dupla-debora-mariana/telemetria' (mid=1):
+      {"device_id": "sensor-01", "temperatura_c": 99.9, "status": "CRITICAL_FAKE", "timestamp": "2026-11-26T18:41:58Z"}
+  ```
+- **Aceitação imediata no Subscriber vítima ([logs/01_subscriber.log](./logs/01_subscriber.log)):**
+  ```text
+  [2026-11-26T18:41:55Z] [MENSAGEM RECEBIDA] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | qos=1 | payload={"device_id": "sensor-01", "temperatura_c": 24.8, "status": "OK", "seq": 2, "timestamp": "2026-11-26T18:41:55Z"}
+  [2026-11-26T18:41:59Z] [MENSAGEM RECEBIDA] tópico=inteli/m8/s7/dupla-debora-mariana/telemetria | qos=1 | payload={"device_id": "sensor-01", "temperatura_c": 99.9, "status": "CRITICAL_FAKE", "timestamp": "2026-11-26T18:41:58Z"}
+  ```
 
 #### Evidência
 
-`![Ataque de Integridade](./evidencias/05-ataque-integridade.png)`
+![Ataque de Integridade](./evidencias/05-ataque-integridade.png)
 
 #### Impacto e Contramedidas
 
-- **Impacto:** Tomada de decisão baseada em dados falsificados, disparo de alarmes indevidos ou execução de comandos não autorizados em atuadores IoT.
+- **Impacto:** Tomada de decisão automatizada com base em telemetria falsificada, disparo de alarmes críticos indevidos, corrupção de históricos analíticos ou acionamento malicioso de atuadores IoT.
 - **Contramedidas:**
-  - Exigir **autenticação e ACLs de publicação** por tópico no broker (apenas o Publisher autorizado pode dar `PUBLISH`).
-  - Incluir **HMAC-SHA256** (chave simétrica compartilhada) ou **assinatura digital (RSA/ECDSA)** no payload + `timestamp`/`nonce` (prevenindo *replay attacks*), validados pelo Subscriber antes de aceitar a mensagem.
+  - Implementar **autenticação forte e ACLs de publicação** no broker, permitindo `PUBLISH` em `inteli/m8/s7/dupla-debora-mariana/telemetria` apenas para a credencial do Publisher autorizado.
+  - Embutir **HMAC-SHA256** (chave simétrica compartilhada) ou **assinatura digital assimétrica (RSA/ECDSA)** em cada mensagem, acompanhada de `timestamp` e `nonce`/número de sequência monotônico (prevenindo *replay attacks*), exigindo que o Subscriber descarte qualquer payload cuja verificação falhe.
 
 ---
 
 ### 4.3. Ataque à Disponibilidade
 
-- **Vetor(es) de Ataque:** `[ex.: Client ID Hijacking (Session Takeover repetido) e/ou Message Flooding controlado]`
-- **Responsável pela execução:** `[Nome]`
+> *Seção designada à Mariana Pereira de Souza.*
+
+- **Vetor(es) de Ataque:** `[Preencher — Mariana: Client ID Hijacking (Session Takeover repetido) e/ou Message Flooding controlado]`
+- **Responsável pela execução:** Mariana Pereira de Souza ([Mariana-Pereira-de-Souza](https://github.com/Mariana-Pereira-de-Souza))
 
 #### Cenário A — Client ID Hijacking (Session Takeover)
 
-1. [Ex.: Identificar o `Client ID` ativo da vítima (Subscriber — Integrante A).]
-2. [Ex.: Conectar o agente Atacante utilizando o **mesmo `Client ID`** da vítima.]
-3. [Ex.: Caso a vítima tente reconectar automaticamente, repetir o ciclo de conexão do atacante (manualmente ou via script Python em intervalo controlado), mantendo a vítima em loop de desconexão.]
+1. `[Preencher — Mariana: identificar o Client ID ativo da vítima (ex.: sub-debora-a8f3c1).]`
+2. `[Preencher — Mariana: conectar o agente Atacante em broker.hivemq.com:1883 utilizando o mesmo Client ID da vítima.]`
+3. `[Preencher — Mariana: repetir o ciclo de conexão em loop controlado caso a vítima reconecte, demonstrando negação de serviço contínua.]`
 
 #### Cenário B — Message Flooding (Opcional / Complementar)
 
-> *Nota: realizar sempre de forma controlada (ex.: rajada curta com limite de mensagens) para não prejudicar outros usuários do broker público.*
+> *Nota: realizar sempre de forma controlada (ex.: rajada curta com limite de mensagens) no tópico exclusivo `inteli/m8/s7/dupla-debora-mariana/telemetria` para não prejudicar outros usuários do broker público.*
 
-1. [Ex.: Enviar uma rajada controlada de `N` mensagens (ex.: 100–300 mensagens rápidas via script Python `paho-mqtt`) para o tópico exclusivo da dupla.]
-2. [Ex.: Observar o comportamento da interface do Subscriber (travamento visual, atraso na entrega, perda de visibilidade das mensagens legítimas ou queda da sessão).]
+1. `[Preencher — Mariana: enviar rajada controlada de N mensagens rápidas para o tópico da dupla.]`
+2. `[Preencher — Mariana: registrar o impacto observado no cliente Subscriber (atraso, perda de visibilidade das mensagens legítimas ou queda da sessão).]`
 
 #### Resultado Observado
 
-- [Descrever o impacto concreto na disponibilidade do Subscriber/Publisher: desconexão imediata, impossibilidade de receber mensagens legítimas durante o sequestro da sessão e/ou degradação do cliente sob flooding.]
+- `[Preencher — Mariana: descrever o impacto concreto na disponibilidade e colar os logs/timestamps obtidos.]`
 
 #### Evidências
 
+<!-- Mariana: salvar os prints em ./evidencias/ e remover as crases abaixo -->
 `![Ataque de Disponibilidade - Hijacking](./evidencias/06-ataque-disponibilidade-hijack.png)`
 
-<!-- Se executarem também o cenário de flooding: -->
 `![Ataque de Disponibilidade - Flooding](./evidencias/07-ataque-disponibilidade-flood.png)`
 
 #### Impacto e Contramedidas
@@ -215,15 +266,15 @@
 
 | Pilar CIA | Ataque Simulado | Causa Raiz no Ambiente Testado | Impacto Observado | Principais Contramedidas |
 | :--- | :--- | :--- | :--- | :--- |
-| **Confidencialidade** | Eavesdropping via wildcard (`#`) / texto claro | Porta 1883 sem TLS e ausência de ACL de leitura | `[Resumir resultado]` | MQTTS (TLS 8883), ACLs, criptografia de payload (AES-GCM) |
-| **Integridade** | Injeção / adulteração de payload no tópico | Broker aberto sem autenticação/ACL de escrita nem assinatura | `[Resumir resultado]` | Autenticação + ACL de publicação, HMAC-SHA256 / Assinatura Digital + Nonce |
-| **Disponibilidade** | Client ID Hijacking (e/ou Flooding) | Session Takeover sem vínculo com credencial e ausência de rate limit | `[Resumir resultado]` | UUID + vínculo Client ID/credencial, mTLS, Rate Limiting no broker |
+| **Confidencialidade** | Eavesdropping via wildcard (`inteli/m8/s7/dupla-debora-mariana/#`) em texto claro | Porta `1883` sem TLS e ausência de ACL de leitura | 3/3 mensagens interceptadas silenciosamente em JSON puro (112–113 bytes) por `atk-sniffer-c41e9a` | MQTTS (TLS `8883`), autenticação + ACLs bloqueando `#`, criptografia de payload (AES-256-GCM) |
+| **Integridade** | Injeção / adulteração de payload (`99.9 °C` / `CRITICAL_FAKE`) no tópico legítimo | Broker aberto sem autenticação/ACL de escrita nem assinatura no payload | Subscriber `sub-debora-a8f3c1` aceitou o payload forjado por `atk-injetor-7f2b5d` sem qualquer alerta | Autenticação + ACL de publicação, HMAC-SHA256 / Assinatura Digital + `nonce`/`timestamp` |
+| **Disponibilidade** | Client ID Hijacking (e/ou Flooding) | Session Takeover sem vínculo com credencial e ausência de rate limit | `[Preencher — Mariana]` | UUID + vínculo Client ID/credencial, mTLS, Rate Limiting no broker |
 
 ---
 
 ## 6. Conclusão
 
-[Sintetizar em 1–2 parágrafos os aprendizados práticos da dupla: como o protocolo MQTT prioriza leveza e simplicidade por padrão, delegando segurança à infraestrutura e à camada de aplicação; por que brokers públicos sem TLS/ACL são adequados apenas para prototipagem; e como a combinação de TLS, autenticação/ACLs, criptografia/HMAC no payload e rate limiting mitiga os ataques demonstrados.]
+`[Preencher após a conclusão da parte da Mariana: sintetizar em 1–2 parágrafos os aprendizados práticos da dupla cobrindo os três pilares da Tríade CIA — Confidencialidade, Integridade e Disponibilidade — e o papel conjunto de TLS, ACLs, criptografia/HMAC e rate limiting.]`
 
 ---
 
@@ -232,3 +283,4 @@
 - Lista de Brokers Públicos MQTT: https://mntolia.com/10-free-public-private-mqtt-brokers-for-testing-prototyping/
 - Laboratório Interativo — Criptografia e Segurança em MQTT (Prof. Reginaldo Arakaki): https://reginaldoarakaki.github.io/lab-Cripto-MQTT/
 - OASIS MQTT Version 3.1.1 / 5.0 Specification: https://mqtt.org/mqtt-specification/
+- Documentação Eclipse Paho MQTT Python Client: https://eclipse.dev/paho/files/paho.mqtt.python/html/client.html
