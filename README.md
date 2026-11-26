@@ -5,10 +5,10 @@
 
 ## Identificação da Dupla
 
-| Integrante | GitHub | Papel Principal nos Testes |
-| :--- | :--- | :--- |
-| **[Nome Integrante A]** | `[@github-a]` | Subscriber (Assinante) / Atacante em [definir] |
-| **[Nome Integrante B]** | `[@github-b]` | Publisher (Publicador) / Atacante em [definir] |
+| Integrante | GitHub | E-mail | Papel Principal nos Testes |
+| :--- | :--- | :--- | :--- |
+| **Débora Nogueira** | [deborangueira](https://github.com/deborangueira) | `debora.nogueira@sou.inteli.edu.br` | Subscriber (Assinante) / Atacante em `[definir]` |
+| **Mariana Pereira de Souza** | [Mariana-Pereira-de-Souza](https://github.com/Mariana-Pereira-de-Souza) | `mariana.pereira@sou.inteli.edu.br` | Publisher (Publicador) / Atacante em `[definir]` |
 
 ---
 
@@ -44,7 +44,7 @@
 | **Cliente MQTT — Integrante A** | `[ex.: HiveMQ Websocket Client / MQTTX / MQTTool / MQTT Dash / Python paho-mqtt]` | Sistema operacional / navegador |
 | **Cliente MQTT — Integrante B** | `[ex.: HiveMQ Websocket Client / MQTTX / MQTTool / MQTT Dash / Python paho-mqtt]` | Sistema operacional / navegador |
 | **Cliente MQTT — Atacante (3ª sessão)** | `[ex.: aba anônima HiveMQ / script Python paho-mqtt]` | Simulação do agente malicioso |
-| **Tópico Único** | `[ex.: inteli/m8/s7/dupla-debora-amiga/telemetria]` | Namespace exclusivo para evitar colisão no broker público |
+| **Tópico Único** | `[ex.: inteli/m8/s7/dupla-debora-mariana/telemetria]` | Namespace exclusivo para evitar colisão no broker público |
 | **Client ID — Subscriber (A)** | `[ex.: sub-inteli-a8f3c1]` | Identificador aleatório único |
 | **Client ID — Publisher (B)** | `[ex.: pub-inteli-9b4e2d]` | Identificador aleatório único |
 | **QoS Utilizado** | `[ex.: QoS 0 ou QoS 1]` | Nível de garantia de entrega |
