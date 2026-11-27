@@ -5,6 +5,8 @@
 
 ## Identificação da Dupla
 
+Escolhemos realizar a atividade em dupla e dividimos as funções de publicação, assinatura e análise das evidências entre nós.
+
 | Integrante | GitHub | E-mail | Papel Principal nos Testes |
 | :--- | :--- | :--- | :--- |
 | **Débora Nogueira** | [deborangueira](https://github.com/deborangueira) | `debora.nogueira@sou.inteli.edu.br` | Atuei como assinante e conduzi os testes de confidencialidade e integridade. |
@@ -16,11 +18,11 @@
 
 1. [Objetivo e Visão Geral](#1-objetivo-e-visão-geral)
 2. [Configuração do Ambiente e Comunicação Legítima (Baseline)](#2-configuração-do-ambiente-e-comunicação-legítima-baseline)
-3. [Experimento: O que ocorre se deixarmos o mesmo Client ID?](#3-experimento-o-que-ocorre-se-deixarmos-o-mesmo-client-id)
+3. [Análise do Client ID duplicado](#3-análise-do-client-id-duplicado)
 4. [Simulação de Ataques à Tríade CIA](#4-simulação-de-ataques-à-tríade-cia)
    - [4.1. Ataque à Confidencialidade](#41-ataque-à-confidencialidade)
    - [4.2. Ataque à Integridade](#42-ataque-à-integridade)
-   - [4.3. Ataque à Disponibilidade](#43-ataque-à-disponibilidade)
+   - [4.3. Disponibilidade — interrupção controlada do assinante](#43-disponibilidade--interrupção-controlada-do-assinante)
 5. [Quadro Resumo: Vulnerabilidades e Contramedidas](#5-quadro-resumo-vulnerabilidades-e-contramedidas)
 6. [Conclusão](#6-conclusão)
 7. [Referências](#7-referências)
@@ -118,7 +120,7 @@ Ao reunirmos os logs de publicação e de recebimento, confirmamos a comunicaç�
 
 ---
 
-## 3. Experimento: O que ocorre se deixarmos o mesmo Client ID?
+## 3. Análise do Client ID duplicado
 
 ### 3.1. Cenário analisado
 
@@ -235,7 +237,7 @@ A partir desse resultado, concluímos que uma aplicação que confie na origem d
 
 ---
 
-### 4.3. Ataque à Disponibilidade
+### 4.3. Disponibilidade — interrupção controlada do assinante
 
 **Mariana.** Para entender como a perda de conexão afeta a entrega de telemetria, interrompi voluntariamente a sessão do assinante de teste e comparei as mensagens publicadas antes, durante e depois da interrupção. Usei esse procedimento para medir o efeito da ausência do assinante, enquanto a seção 3 reúne nossa análise da colisão de `Client ID` segundo a especificação.
 
