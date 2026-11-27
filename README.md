@@ -139,6 +139,12 @@ Já no **MQTT 5.0**, observamos que, após validar a nova conexão, o servidor e
 
 Nos registros que reunimos, encontramos uma desconexão normal às `2026-11-26T18:42:02Z`, por isso fundamentamos a explicação da colisão na especificação MQTT e mantivemos esse cenário como análise teórica. Na seção 4.3, apresentamos a medição que obtivemos ao interromper voluntariamente a conexão, com foco no efeito sobre a entrega das mensagens. [Log do assinante](./logs/01_subscriber.log)
 
+### 3.5. Demonstração visual no laboratório do professor
+
+Para complementar a análise da especificação, usamos o simulador visual do laboratório do professor com o identificador fictício `sensor_t17_9f2a`. Primeiro, observamos uma publicação legítima e sua entrega no painel. Em seguida, ao selecionarmos o cenário de colisão de Client ID, o simulador marcou a disponibilidade como **comprometida** e exibiu a desconexão do sensor. A captura registra a resposta da interface no navegador. A medição na seção 4.3 veio do teste de desconexão voluntária no HiveMQ, e nossos logs desse broker não registraram uma desconexão forçada por colisão. [Simulador visual do professor](https://reginaldoarakaki.github.io/lab-Cripto-MQTT/#mqtt)
+
+![Simulador visual do professor com a disponibilidade comprometida após uma colisão de Client ID simulada](./evidencias/07-disponibilidade-simulador.jpg)
+
 ---
 
 ## 4. Simulação de Ataques à Tríade CIA
@@ -239,7 +245,7 @@ A partir desse resultado, concluímos que uma aplicação que confie na origem d
 
 ### 4.3. Disponibilidade — interrupção controlada do assinante
 
-**Mariana.** Para entender como a perda de conexão afeta a entrega de telemetria, interrompi voluntariamente a sessão do assinante de teste e comparei as mensagens publicadas antes, durante e depois da interrupção. Usei esse procedimento para medir o efeito da ausência do assinante, enquanto a seção 3 reúne nossa análise da colisão de `Client ID` segundo a especificação.
+**Mariana.** Para entender como a perda de conexão afeta a entrega de telemetria, interrompi voluntariamente a sessão do assinante de teste e comparei as mensagens publicadas antes, durante e depois da interrupção. Usei esse procedimento para medir o efeito da ausência do assinante, enquanto a seção 3 reúne nossa análise da colisão de `Client ID` segundo a especificação e a demonstração no simulador visual.
 
 #### Procedimento
 
@@ -278,7 +284,7 @@ Por fim, recomendamos considerar mTLS para autenticar os dispositivos quando hou
 
 ## 6. Conclusão
 
-Ao reunirmos os resultados, confirmamos primeiro que as duas leituras de validação chegaram ao assinante e, depois, observamos que um cliente adicional leu três mensagens em texto claro e que o assinante registrou um payload forjado sem verificar sua origem. Em relação à disponibilidade, verificamos na especificação que uma nova conexão aceita com o mesmo `Client ID` encerra a conexão anterior, enquanto no teste de desconexão voluntária medimos a interrupção da entrega e observamos sua retomada após uma nova inscrição.
+Ao reunirmos os resultados, confirmamos primeiro que as duas leituras de validação chegaram ao assinante e, depois, observamos que um cliente adicional leu três mensagens em texto claro e que o assinante registrou um payload forjado sem verificar sua origem. Em relação à disponibilidade, verificamos na especificação que uma nova conexão aceita com o mesmo `Client ID` encerra a conexão anterior, e observamos esse efeito no simulador visual. No teste com o HiveMQ, medimos a interrupção da entrega por desconexão voluntária e observamos sua retomada após uma nova inscrição.
 
 Com base nesses resultados, concluímos que a proteção depende de medidas complementares, porque TLS protege o tráfego em trânsito, enquanto a autenticação e as ACLs restringem o acesso aos tópicos e o vínculo entre identidade e identificador protege o uso da sessão. Para os dados transportados, recomendamos criptografia autenticada quando houver necessidade de sigilo e HMAC quando a aplicação precisar verificar a origem e a integridade do conteúdo com uma chave compartilhada. Para a continuidade da operação, recomendamos combinar limites de conexão e publicação com monitoramento e estratégias de reconexão.
 
