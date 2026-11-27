@@ -147,7 +147,7 @@ Para complementar a análise da especificação, usamos o simulador visual do la
 
 **Interpretação da evidência.** Ao comparar as duas entradas do painel, observamos que a primeira registra a entrega de uma publicação legítima e que a segunda representa a desconexão do sensor quando o identificador em uso é reutilizado no cenário simulado. Com isso, relacionamos a regra de substituição da conexão, descrita na especificação MQTT, ao risco de interrupção da telemetria em tempo real.
 
-No teste separado com o HiveMQ, medimos **2.403 ms** entre a desconexão voluntária e a confirmação da nova inscrição. Durante esse intervalo, o broker confirmou a publicação da mensagem de sequência 2 com `PUBACK`, enquanto o assinante registrou somente as sequências 1 e 3, recebidas antes e depois da interrupção. Assim, usamos o simulador para ilustrar a **causa** e o teste no broker para medir o **efeito sobre a entrega**, com sessão limpa e mensagens sem retenção. [Log do teste no HiveMQ](./logs/05_disponibilidade.log)
+No teste separado com o HiveMQ, medimos **2.403 ms** entre a desconexão voluntária e a confirmação da nova inscrição. Durante esse intervalo, o broker confirmou a publicação da mensagem de sequência 2 com `PUBACK`, enquanto o assinante registrou somente as sequências 1 e 3, recebidas antes e depois da interrupção. Assim, usamos o simulador para ilustrar a **causa** e o teste no broker para medir o **efeito sobre a entrega**, com sessão limpa e mensagens sem retenção. [Log do teste no HiveMQ](./logs/05_disponibilidade.log) · [Registro textual e linha do tempo](./evidencias/08-disponibilidade-registro.md)
 
 ---
 
