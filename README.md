@@ -100,7 +100,9 @@ python3 -m venv .venv
 
 ### 2.5. Revalidação da publicação em 27/11/2026
 
-Foram usados dois clientes MQTT.js em sessões independentes no broker público, com identificadores aleatórios e distintos. O assinante de teste `subvalidacao96d85320f6` confirmou a inscrição com QoS 1 no subtópico indicado na seção 2.1. O publicador `pubmariana96d85320f69e` enviou duas mensagens JSON com QoS 1 e `retain=false`. O broker confirmou ambos os envios com `PUBACK`, e o assinante registrou o recebimento dos dois payloads, com `seq=1` (24,1 °C) e `seq=2` (24,2 °C). [Log da revalidação](./logs/04_publicacao_mariana.log)
+Foram usados dois clientes MQTT.js em sessões independentes no broker público, com identificadores aleatórios e distintos. O assinante de teste `subvalidacao96d85320f6` confirmou a inscrição com QoS 1 no subtópico indicado na seção 2.1. O publicador `pubmariana96d85320f69e` enviou duas mensagens JSON com QoS 1 e `retain=false`. O broker confirmou ambos os envios com `PUBACK`, e o assinante registrou o recebimento dos dois payloads, com `seq=1` (24,1 °C) e `seq=2` (24,2 °C). A imagem abaixo foi gerada a partir do log da execução. [Log da revalidação](./logs/04_publicacao_mariana.log)
+
+![Registro da publicação e do recebimento no HiveMQ](./evidencias/02-baseline-publisher.png)
 
 ---
 
@@ -121,7 +123,7 @@ O broker encerra a conexão anterior e a nova passa a usar o identificador. O as
 
 ### 3.4. Evidência disponível
 
-O log do assinante registra `Normal disconnection` em `2026-11-26T18:42:02Z`. O repositório não contém registros de duas conexões concorrentes com o mesmo identificador. O resultado desta seção deriva da especificação. [Log do assinante](./logs/01_subscriber.log)
+O log do assinante registra `Normal disconnection` em `2026-11-26T18:42:02Z`. O repositório não contém registros de duas conexões concorrentes com o mesmo identificador. O comportamento descrito nesta seção deriva da especificação. O experimento da seção 4.3 mede o efeito da interrupção da entrega por desconexão voluntária. [Log do assinante](./logs/01_subscriber.log)
 
 ---
 
@@ -238,7 +240,9 @@ O cenário de risco é a perda de acesso do assinante à telemetria em tempo rea
 | Durante a interrupção | 2 | `PUBACK` às 17:33:07.722 UTC | Ausente durante a interrupção e no período observado após a reconexão |
 | Após a nova inscrição | 3 | `PUBACK` às 17:33:09.611 UTC | Recebida |
 
-O intervalo entre o fim da desconexão voluntária e a confirmação da nova inscrição foi de **2.403 ms**. A confirmação do broker para a sequência 2 comprova que ele recebeu a publicação. Com sessão limpa e mensagem sem retenção, o assinante não recebeu essa amostra ao voltar. A sequência 3 confirmou a retomada da telemetria. O teste mediu o efeito da interrupção sobre o cliente. [Log do teste de disponibilidade](./logs/05_disponibilidade.log)
+O intervalo entre o fim da desconexão voluntária e a confirmação da nova inscrição foi de **2.403 ms**. A confirmação do broker para a sequência 2 comprova que ele recebeu a publicação. Com sessão limpa e mensagem sem retenção, o assinante não recebeu essa amostra ao voltar. A sequência 3 confirmou a retomada da telemetria. A imagem abaixo foi gerada a partir do log da execução. Ela registra uma desconexão voluntária e a retomada da assinatura. [Log do teste de disponibilidade](./logs/05_disponibilidade.log)
+
+![Registro da desconexão voluntária e da retomada do recebimento](./evidencias/06-disponibilidade-interrupcao.png)
 
 #### Contramedidas
 
