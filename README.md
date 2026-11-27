@@ -106,25 +106,22 @@ Foram usados dois clientes MQTT.js em sessões independentes no broker público,
 
 ## 3. Experimento: O que ocorre se deixarmos o mesmo Client ID?
 
-> *Seção designada à Mariana Pereira de Souza (teste conjunto com a sessão `sub-debora-a8f3c1`).*
+### 3.1. Cenário analisado
 
-### 3.1. Procedimento Realizado
+Duas conexões MQTT tentam usar o mesmo `Client ID` no mesmo broker. O caso relevante para a atividade é o de um assinante ativo e uma nova conexão aceita para o mesmo identificador.
 
-1. Com o cliente da **Débora** conectado ao broker `broker.hivemq.com:1883` utilizando o `Client ID` `sub-debora-a8f3c1` e subscrito no tópico `inteli/m8/s7/dupla-debora-mariana/telemetria`,
-2. A **Mariana** conectou-se ao **mesmo broker** utilizando **exatamente o mesmo `Client ID`** (`sub-debora-a8f3c1`).
+### 3.2. Resultado esperado
 
-### 3.2. Resultado Observado
+O broker encerra a conexão anterior e a nova passa a usar o identificador. O assinante original deixa de receber mensagens em tempo real enquanto está desconectado. A entrega de mensagens depois da reconexão depende do estado da sessão e das condições de entrega do MQTT.
 
-- `[Preencher — Mariana: descrever o que aconteceu na tela/log da Débora e da Mariana — ex.: desconexão imediata do primeiro cliente enquanto o segundo permaneceu ativo.]`
+### 3.3. Explicação técnica
 
-### 3.3. Explicação Técnica
+- **MQTT 3.1.1.** Se o identificador já pertence a um cliente conectado, o servidor deve desconectar esse cliente, conforme o requisito `[MQTT-3.1.4-2]`. [Especificação OASIS MQTT 3.1.1, seção 3.1.4](https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html)
+- **MQTT 5.0.** Depois de validar a nova conexão, o servidor envia à conexão anterior um `DISCONNECT` com código `0x8E` (`Session taken over`) e fecha a conexão de rede, conforme o requisito `[MQTT-3.1.4-3]`. [Especificação OASIS MQTT 5.0, seção 3.1.4](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html)
 
-- `[Preencher — Mariana: explicar o comportamento segundo a especificação MQTT v3.1.1 / v5.0 (unicidade do Client ID e mecanismo de Session Takeover), relacionando-o diretamente ao ataque de Disponibilidade (Client ID Hijacking).]`
+### 3.4. Evidência disponível
 
-### 3.4. Evidência
-
-<!-- Mariana: salvar o print em ./evidencias/03-client-id-duplicado.png e remover as crases abaixo -->
-`![Teste Client ID Duplicado](./evidencias/03-client-id-duplicado.png)`
+O log do assinante registra `Normal disconnection` em `2026-11-26T18:42:02Z`. O repositório não contém registros de duas conexões concorrentes com o mesmo identificador. O resultado desta seção deriva da especificação. [Log do assinante](./logs/01_subscriber.log)
 
 ---
 
