@@ -60,6 +60,16 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
+Para reproduzir a publicação e o teste de disponibilidade da Mariana, execute na raiz do repositório com Node.js e npm. A execução registrada usou Node.js 22.13.1 e MQTT.js 5.16.1. [Script da Mariana](./scripts/04_publicacao_disponibilidade_mariana.cjs)
+
+```powershell
+npm.cmd install --no-save --package-lock=false mqtt@5.16.1
+node scripts/04_publicacao_disponibilidade_mariana.cjs baseline
+node scripts/04_publicacao_disponibilidade_mariana.cjs disponibilidade
+```
+
+Cada comando cria um subtópico de teste com sufixo aleatório e abre duas conexões com identificadores distintos. O modo `baseline` verifica o recebimento de duas publicações. O modo `disponibilidade` desconecta voluntariamente o assinante de teste e verifica quais mensagens chegam antes e depois da nova inscrição.
+
 ### 2.3. Passo a Passo da Comunicação Legítima
 
 1. **Conexão do Subscriber (Débora Nogueira):**
