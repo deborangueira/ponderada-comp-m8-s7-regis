@@ -1,0 +1,10 @@
+[2026-11-27T17:33:03.719Z] AMBIENTE MQTT.js 5.16.1 | Node.js v22.13.1 | Windows | MQTT 3.1.1
+[2026-11-27T17:33:03.722Z] BROKER mqtt://broker.hivemq.com:1883 | TOPICO inteli/m8/s7/dupla-debora-mariana/telemetria/baseline-96d85320f69e | cleanSession=true
+[2026-11-27T17:33:05.493Z] PUB CONNECT aceito id=pubmariana96d85320f69e
+[2026-11-27T17:33:06.191Z] SUB CONNECT aceito id=subvalidacao96d85320f6
+[2026-11-27T17:33:06.420Z] SUB SUBACK qos=1
+[2026-11-27T17:33:06.637Z] SUB RECEBIDO seq=1 qos=1 payload={"device_id":"sensor-teste","temperatura_c":24.1,"status":"OK","seq":1,"fase":"validacao","timestamp":"2026-11-27T17:33:06.421Z"}
+[2026-11-27T17:33:06.641Z] PUB PUBACK seq=1 fase=validacao qos=1 retain=false payload={"device_id":"sensor-teste","temperatura_c":24.1,"status":"OK","seq":1,"fase":"validacao","timestamp":"2026-11-27T17:33:06.421Z"}
+[2026-11-27T17:33:06.872Z] SUB RECEBIDO seq=2 qos=1 payload={"device_id":"sensor-teste","temperatura_c":24.2,"status":"OK","seq":2,"fase":"validacao","timestamp":"2026-11-27T17:33:06.642Z"}
+[2026-11-27T17:33:06.874Z] PUB PUBACK seq=2 fase=validacao qos=1 retain=false payload={"device_id":"sensor-teste","temperatura_c":24.2,"status":"OK","seq":2,"fase":"validacao","timestamp":"2026-11-27T17:33:06.642Z"}
+[2026-11-27T17:33:06.875Z] RESULTADO recebidas=[1,2] de 2 publicações

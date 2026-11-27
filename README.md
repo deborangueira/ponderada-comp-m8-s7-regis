@@ -42,13 +42,14 @@ Este relatório documenta a configuração, validação e análise de segurança
 | **Broker Público** | `broker.hivemq.com` | Selecionado da [lista de brokers públicos](https://mntolia.com/10-free-public-private-mqtt-brokers-for-testing-prototyping/) |
 | **Porta / Protocolo** | `1883` (TCP, MQTT v3.1.1/v5.0 sem TLS) | Tráfego em texto claro; compatível com WebSockets do HiveMQ na mesma instância |
 | **Cliente MQTT — Débora (Subscriber)** | Python `paho-mqtt==2.2.0` (`scripts/01_subscriber_debora.py`) | Executado no macOS em ambiente virtual `.venv` |
-| **Cliente MQTT — Mariana (Publisher)** | `[Preencher — Mariana: ex. HiveMQ Websocket Client / MQTTX / Python paho-mqtt]` | `[Sistema operacional / navegador]` |
+| **Cliente MQTT — Mariana (Publisher)** | MQTT.js 5.16.1 em Node.js 22.13.1 (Windows) | MQTT 3.1.1 por TCP na revalidação de 27/11/2026 |
 | **Cliente MQTT — Atacantes (Confidencialidade e Integridade)** | Python `paho-mqtt==2.2.0` (`scripts/02_ataque_confidencialidade.py` e `scripts/03_ataque_integridade.py`) | Sessões independentes conectadas diretamente em `broker.hivemq.com:1883` |
-| **Tópico Único** | `inteli/m8/s7/dupla-debora-mariana/telemetria` | Namespace exclusivo da dupla para evitar colisões no broker público |
+| **Tópico da prática inicial** | `inteli/m8/s7/dupla-debora-mariana/telemetria` | Prefixo da dupla no broker público |
 | **Client ID — Subscriber (Débora)** | `sub-debora-a8f3c1` | Identificador único aleatório |
-| **Client ID — Publisher (Mariana)** | `[Preencher — Mariana: ex. pub-mariana-9b4e2d]` | Identificador único aleatório |
+| **Tópico da revalidação** | inteli/m8/s7/dupla-debora-mariana/telemetria/baseline-96d85320f69e | Subtópico com sufixo aleatório |
+| **Client ID — Publisher (Mariana)** | `pubmariana96d85320f69e` | ID com sufixo aleatório usado na revalidação de 27/11/2026 |
 | **Client IDs — Atacantes (Débora)** | `atk-sniffer-c41e9a` (Confidencialidade) e `atk-injetor-7f2b5d` (Integridade) | Sessões distintas de terceiros não autorizados |
-| **QoS Utilizado** | `QoS 1` (At least once) | Garantia de entrega no baseline e na injeção |
+| **QoS Utilizado** | `QoS 1` (At least once) | Entrega pelo menos uma vez. Pode haver duplicatas. |
 
 ### 2.2. Preparação do Ambiente Reproduzível
 
@@ -68,8 +69,8 @@ python3 -m venv .venv
      ```
    - O broker confirmou a conexão (`reason_code=Success`) e ativou a inscrição às `2026-11-26T18:41:50Z`.
 
-2. **Conexão e Publicação pelo Publisher (Mariana Pereira de Souza):**
-   - `[Preencher — Mariana: descrever o cliente MQTT utilizado, o Client ID aleatório escolhido e como as mensagens foram publicadas no tópico inteli/m8/s7/dupla-debora-mariana/telemetria]`
+2. **Publicação de validação:**
+   - O registro do publicador contém os envios de duas mensagens JSON de telemetria com `seq=1` e `seq=2`. O assinante registrou os mesmos payloads no tópico `inteli/m8/s7/dupla-debora-mariana/telemetria`, respectivamente às `18:41:53Z` e `18:41:55Z`, ambos com `QoS 1`. [Log de envio](./logs/00_pub_validacao.log) · [Log do assinante](./logs/01_subscriber.log)
    - **Formato de payload legítimo validado no broker:**
      ```json
      {
@@ -82,7 +83,7 @@ python3 -m venv .venv
      ```
 
 3. **Resultado Observado (Validação no Subscriber — Débora):**
-   - As mensagens JSON de telemetria publicadas em `inteli/m8/s7/dupla-debora-mariana/telemetria` foram recebidas em tempo real pelo Subscriber `sub-debora-a8f3c1` com integridade preservada (`24.5 °C` às `18:41:53Z` e `24.8 °C` às `18:41:55Z`).
+   - As mensagens JSON de telemetria publicadas em `inteli/m8/s7/dupla-debora-mariana/telemetria` foram recebidas em tempo real pelo Subscriber `sub-debora-a8f3c1` com os mesmos valores do log de envio (`24.5 °C` às `18:41:53Z` e `24.8 °C` às `18:41:55Z`).
    - **Trecho real do log ([logs/01_subscriber.log](./logs/01_subscriber.log)):**
      ```text
      [2026-11-26T18:41:50Z] [SUBSCRIBER] Conectado a broker.hivemq.com:1883 | reason_code=Success | client_id=sub-debora-a8f3c1
@@ -95,9 +96,11 @@ python3 -m venv .venv
 
 - **Conexão e subscrição (Débora Nogueira):**  
   ![Conexão Subscriber](./evidencias/01-baseline-subscriber.png)
-- **Publicação de mensagens legítimas (Mariana Pereira de Souza):**  
-  <!-- Mariana: salvar o print em ./evidencias/02-baseline-publisher.png e remover as crases abaixo -->
-  `![Publicação Legítima](./evidencias/02-baseline-publisher.png)`
+- **Publicação das mensagens legítimas:** [log do publicador de validação](./logs/00_pub_validacao.log), com os dois envios confirmados no [log do assinante](./logs/01_subscriber.log).
+
+### 2.5. Revalidação da publicação em 27/11/2026
+
+Foram usados dois clientes MQTT.js em sessões independentes no broker público, com identificadores aleatórios e distintos. O assinante de teste `subvalidacao96d85320f6` confirmou a inscrição com QoS 1 no subtópico indicado na seção 2.1. O publicador `pubmariana96d85320f69e` enviou duas mensagens JSON com QoS 1 e `retain=false`. O broker confirmou ambos os envios com `PUBACK`, e o assinante registrou o recebimento dos dois payloads, com `seq=1` (24,1 °C) e `seq=2` (24,2 °C). [Log da revalidação](./logs/04_publicacao_mariana.log)
 
 ---
 
