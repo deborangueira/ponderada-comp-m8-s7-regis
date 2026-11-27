@@ -8,7 +8,7 @@
 | Integrante | GitHub | E-mail | Papel Principal nos Testes |
 | :--- | :--- | :--- | :--- |
 | **Débora Nogueira** | [deborangueira](https://github.com/deborangueira) | `debora.nogueira@sou.inteli.edu.br` | Subscriber (Assinante) / Atacante em Confidencialidade e Integridade |
-| **Mariana Pereira de Souza** | [Mariana-Pereira-de-Souza](https://github.com/Mariana-Pereira-de-Souza) | `mariana.pereira@sou.inteli.edu.br` | Publisher (Publicador) / Atacante em Disponibilidade |
+| **Mariana Pereira de Souza** | [Mariana-Pereira-de-Souza](https://github.com/Mariana-Pereira-de-Souza) | `mariana.pereira@sou.inteli.edu.br` | Publisher (Publicador) / Teste de Disponibilidade |
 
 ---
 
@@ -29,7 +29,7 @@
 
 ## 1. Objetivo e Visão Geral
 
-Este relatório documenta a configuração, validação e análise de segurança de uma comunicação *Publish/Subscribe* baseada no protocolo **MQTT (Message Queuing Telemetry Transport)** utilizando o broker público `broker.hivemq.com` sem camadas adicionais de segurança (TCP em texto claro na porta `1883`, sem autenticação de clientes e sem listas de controle de acesso — ACLs). A partir do cenário legítimo (*baseline*) estabelecido entre a dupla, foram executadas simulações controladas de ataques direcionados aos três pilares da **Tríade CIA** — **Confidencialidade**, **Integridade** e **Disponibilidade** — com registro reproduzível de scripts, logs reais, evidências visuais e contramedidas recomendadas.
+Este relatório documenta a configuração, validação e análise de segurança de uma comunicação *Publish/Subscribe* baseada no protocolo **MQTT (Message Queuing Telemetry Transport)** utilizando o broker público `broker.hivemq.com` sem camadas adicionais de segurança (TCP em texto claro na porta `1883`, sem autenticação de clientes e sem listas de controle de acesso — ACLs). A partir do cenário legítimo (*baseline*) estabelecido entre a dupla, foram registradas simulações de **Confidencialidade** e **Integridade**. A **Disponibilidade** foi avaliada com uma interrupção controlada do assinante, complementada pela análise do Client ID duplicado segundo a especificação MQTT. O relatório reúne logs e evidências da prática, além das contramedidas para os três pilares da **Tríade CIA**.
 
 ---
 
@@ -223,58 +223,46 @@ O log do assinante registra `Normal disconnection` em `2026-11-26T18:42:02Z`. O 
 
 ### 4.3. Ataque à Disponibilidade
 
-> *Seção designada à Mariana Pereira de Souza.*
+O cenário de risco é a perda de acesso do assinante à telemetria em tempo real. Para medir esse efeito, foi simulada uma interrupção do próprio assinante por desconexão voluntária. A seção 3 descreve a colisão de `Client ID` segundo a especificação do protocolo.
 
-- **Vetor(es) de Ataque:** `[Preencher — Mariana: Client ID Hijacking (Session Takeover repetido) e/ou Message Flooding controlado]`
-- **Responsável pela execução:** Mariana Pereira de Souza ([Mariana-Pereira-de-Souza](https://github.com/Mariana-Pereira-de-Souza))
+#### Procedimento
 
-#### Cenário A — Client ID Hijacking (Session Takeover)
+1. O publicador `pubmariana1762be5774cc` e o assinante `subvalidacao1762be5774` se conectaram ao broker público `broker.hivemq.com:1883` com MQTT.js 5.16.1. Foi usado o tópico `inteli/m8/s7/dupla-debora-mariana/telemetria/disponibilidade-1762be5774cc`, com identificadores distintos e sessão limpa.
+2. O publicador enviou uma amostra antes da interrupção, outra após a desconexão voluntária do assinante e a última após sua reconexão e nova inscrição. As três publicações usaram QoS 1 e `retain=false`.
 
-1. `[Preencher — Mariana: identificar o Client ID ativo da vítima (ex.: sub-debora-a8f3c1).]`
-2. `[Preencher — Mariana: conectar o agente Atacante em broker.hivemq.com:1883 utilizando o mesmo Client ID da vítima.]`
-3. `[Preencher — Mariana: repetir o ciclo de conexão em loop controlado caso a vítima reconecte, demonstrando negação de serviço contínua.]`
+#### Resultado observado
 
-#### Cenário B — Message Flooding (Opcional / Complementar)
+| Momento | Sequência | Confirmação do broker | Recebimento pelo assinante |
+| :--- | :--- | :--- | :--- |
+| Antes da desconexão | 1 | `PUBACK` às 17:33:06.726 UTC | Recebida |
+| Durante a interrupção | 2 | `PUBACK` às 17:33:07.722 UTC | Ausente durante a interrupção e no período observado após a reconexão |
+| Após a nova inscrição | 3 | `PUBACK` às 17:33:09.611 UTC | Recebida |
 
-> *Nota: realizar sempre de forma controlada (ex.: rajada curta com limite de mensagens) no tópico exclusivo `inteli/m8/s7/dupla-debora-mariana/telemetria` para não prejudicar outros usuários do broker público.*
+O intervalo entre o fim da desconexão voluntária e a confirmação da nova inscrição foi de **2.403 ms**. A confirmação do broker para a sequência 2 comprova que ele recebeu a publicação. Com sessão limpa e mensagem sem retenção, o assinante não recebeu essa amostra ao voltar. A sequência 3 confirmou a retomada da telemetria. O teste mediu o efeito da interrupção sobre o cliente. [Log do teste de disponibilidade](./logs/05_disponibilidade.log)
 
-1. `[Preencher — Mariana: enviar rajada controlada de N mensagens rápidas para o tópico da dupla.]`
-2. `[Preencher — Mariana: registrar o impacto observado no cliente Subscriber (atraso, perda de visibilidade das mensagens legítimas ou queda da sessão).]`
+#### Contramedidas
 
-#### Resultado Observado
-
-- `[Preencher — Mariana: descrever o impacto concreto na disponibilidade e colar os logs/timestamps obtidos.]`
-
-#### Evidências
-
-<!-- Mariana: salvar os prints em ./evidencias/ e remover as crases abaixo -->
-`![Ataque de Disponibilidade - Hijacking](./evidencias/06-ataque-disponibilidade-hijack.png)`
-
-`![Ataque de Disponibilidade - Flooding](./evidencias/07-ataque-disponibilidade-flood.png)`
-
-#### Impacto e Contramedidas
-
-- **Impacto:** Interrupção contínua do recebimento de telemetria (negação de serviço ao cliente legítimo) e degradação da comunicação em tempo real.
-- **Contramedidas:**
-  - Utilizar **Client IDs imprevisíveis** (ex.: UUIDv4) e vincular o `Client ID` à identidade autenticada no broker (impedindo que outro usuário assuma o mesmo ID).
-  - Aplicar **Rate Limiting** (limite de mensagens/s, limite de tamanho de payload e limite de conexões por IP/cliente) e monitoramento no broker.
-  - Utilizar **mTLS** (certificados por dispositivo) e isolamento de rede (VPN/rede privada) em ambientes de produção.
+- Usar identificadores distintos para reduzir colisões acidentais. Autenticar os clientes e vincular cada `Client ID` à identidade autorizada restringe o uso indevido do identificador.
+- Monitorar desconexões e limitar a frequência de novas conexões. Empregar reconexão automática e avaliar sessões persistentes ou armazenamento na aplicação quando a recuperação de amostras for necessária.
+- Usar mTLS para autenticar dispositivos quando houver suporte do broker e aplicar limites de publicação para reduzir riscos de sobrecarga.
 
 ---
 
 ## 5. Quadro Resumo: Vulnerabilidades e Contramedidas
 
-| Pilar CIA | Ataque Simulado | Causa Raiz no Ambiente Testado | Impacto Observado | Principais Contramedidas |
+| Pilar CIA | Cenário | Condição que permite o cenário | Impacto | Principais Contramedidas |
 | :--- | :--- | :--- | :--- | :--- |
 | **Confidencialidade** | Eavesdropping via wildcard (`inteli/m8/s7/dupla-debora-mariana/#`) em texto claro | Porta `1883` sem TLS e ausência de ACL de leitura | 3/3 mensagens interceptadas silenciosamente em JSON puro (112–113 bytes) por `atk-sniffer-c41e9a` | MQTTS (TLS `8883`), autenticação + ACLs bloqueando `#`, criptografia de payload (AES-256-GCM) |
 | **Integridade** | Injeção / adulteração de payload (`99.9 °C` / `CRITICAL_FAKE`) no tópico legítimo | Broker aberto sem autenticação/ACL de escrita nem assinatura no payload | Subscriber `sub-debora-a8f3c1` aceitou o payload forjado por `atk-injetor-7f2b5d` sem qualquer alerta | Autenticação + ACL de publicação, HMAC-SHA256 / Assinatura Digital + `nonce`/`timestamp` |
-| **Disponibilidade** | Client ID Hijacking (e/ou Flooding) | Session Takeover sem vínculo com credencial e ausência de rate limit | `[Preencher — Mariana]` | UUID + vínculo Client ID/credencial, mTLS, Rate Limiting no broker |
+| **Disponibilidade** | Interrupção controlada do assinante | Desconexão voluntária com sessão limpa e mensagens sem retenção | A publicação feita durante os 2.403 ms até a nova inscrição não chegou ao assinante | IDs distintos, autenticação vinculada ao identificador, monitoramento, reconexão e sessões persistentes conforme a necessidade |
 
 ---
 
 ## 6. Conclusão
 
-`[Preencher após a conclusão da parte da Mariana: sintetizar em 1–2 parágrafos os aprendizados práticos da dupla cobrindo os três pilares da Tríade CIA — Confidencialidade, Integridade e Disponibilidade — e o papel conjunto de TLS, ACLs, criptografia/HMAC e rate limiting.]`
+Os registros mostram que o assinante recebeu as duas leituras de validação, que outro cliente conseguiu ler três payloads publicados no tópico e que uma mensagem forjada chegou ao assinante. O primeiro resultado confirma a comunicação legítima, enquanto os dois últimos demonstram exposição de dados e aceitação de conteúdo de origem não autenticada. Para disponibilidade, a especificação estabelece que uma nova conexão aceita com o mesmo `Client ID` encerra a conexão anterior. A interrupção controlada demonstrou o efeito sobre a telemetria: o assinante deixou de receber a publicação feita durante a ausência e voltou a receber após a nova inscrição.
+
+TLS protege o tráfego em trânsito. A autenticação, as ACLs de leitura e publicação e o vínculo entre identidade e identificador restringem o acesso ao tópico e à sessão. A criptografia autenticada do payload preserva seu sigilo e sua integridade, enquanto um HMAC permite verificar a autenticidade e a integridade quando o conteúdo pode ser legível. Limites de conexão e de publicação, combinados com monitoramento, ajudam a manter o serviço disponível.
 
 ---
 
